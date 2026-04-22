@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Addition Game</title>
+  <style>
+    body {
+      font-family: Arial;
+      background-color: #cfe8f7;
+      text-align: center;
+      padding: 20px;
+    }
+
+    .box {
+      background: white;
+      padding: 20px;
+      border-radius: 15px;
+      max-width: 400px;
+      margin: auto;
+    }
+
+    button {
+      display: block;
+      width: 100%;
+      margin: 8px 0;
+      padding: 14px;
+      border-radius: 10px;
+      border: none;
+      background: #fff4b3;
+      font-size: 16px;
+      cursor: pointer;
+    }
+
+    .result-box {
+      background: white;
+      padding: 25px;
+      border-radius: 15px;
+      max-width: 400px;
+      margin: auto;
+      font-size: 18px;
+    }
+  </style>
+</head>
+
+<body>
+
+<h2>➕ Addition Game</h2>
+<div class="box" id="quiz"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/emailjs-com@3/dist/email.min.js"></script>
+
+<script>
+emailjs.init("YOUR_PUBLIC_KEY");
+
+let questions = [
+{q:"345 + 27 = ?", answer:372},
+{q:"456 + 34 = ?", answer:490},
+{q:"789 + 21 = ?", answer:810},
+{q:"623 + 45 = ?", answer:668},
+{q:"512 + 38 = ?", answer:550},
+{q:"478 + 52 = ?", answer:530},
+{q:"691 + 24 = ?", answer:715},
+{q:"834 + 16 = ?", answer:850},
+{q:"905 + 33 = ?", answer:938},
+{q:"777 + 22 = ?", answer:799}
+];
+
+let current = 0;
+let score = 0;
+let userAnswers = [];
+
+// sounds
+let clickSound = new Audio("https://actions.google.com/sounds/v1/cartoon/pop.ogg");
+let correctSound = new Audio("https://actions.google.com/sounds/v1/cartoon/boing.ogg");
+let wrongSound = new Audio("https://actions.google.com/sounds/v1/cartoon/cartoon_boing.ogg");
+
+function shuffle(array) {
+  for (let i = array.length - 1; i > 0; i--) {
+    let j = Math.floor(Math.random() * (i + 1));
+    [array[i], array[j]] = [array[j], array[i]];
+  }
+  return array;
+}
+
+function getOptions(answer) {
+  let options = [answer];
+  while (options.length < 4) {
+    let random = answer + Math.floor(Math.random()*20 - 10);
+    if (random > 0 && !options.includes(random)) {
+      options.push(random);
+    }
+  }
+  return shuffle(options);
+}
+
+function loadQuestion() {
+  if (current >= questions.length) {
+    showResult();
+    sendEmail();
+    return;
+  }
+
+  let q = questions[current];
+  let options = getOptions(q.answer);
+
+  let html = `<p><b>${q.q}</b></p>`;
+
+  options.forEach(opt => {
+    html += `<button onclick="check(${opt}, ${q.answer})">${opt}</button>`;
+  });
+
+  document.getElementById("quiz").innerHTML = html;
+}
+
+function check(selected, correct) {
+  clickSound.play();
+
+  let buttons = document.querySelectorAll("button");
+
+  buttons.forEach(btn => {
+    btn.disabled = true;
+
+    if (parseInt(btn.innerText) === correct) {
+      btn.style.background = "#a8e6a3";
+    }
+
+    if (parseInt(btn.innerText) === selected && selected !== correct) {
+      btn.style.background = "#ffb3b3";
+    }
+  });
+
+  userAnswers.push({
+    question: questions[current].q,
+    selected: selected,
+    correct: correct
+  });
+
+  if (selected === correct) {
+    score++;
+    correctSound.play();
+  } else {
+    wrongSound.play();
+  }
+
+  setTimeout(() => {
+    current++;
+    loadQuestion();
+  }, 1000);
+}
+
+// 🎉 FINAL RESULT ONLY
+function showResult() {
+  let message = "";
+  let stars = "";
+
+  if (score === 10) {
+    message = "🌟 Excellent!";
+    stars = "⭐⭐⭐⭐⭐";
+  } else if (score >= 7) {
+    message = "👏 Great Job!";
+    stars = "⭐⭐⭐⭐";
+  } else if (score >= 4) {
+    message = "👍 Good!";
+    stars = "⭐⭐⭐";
+  } else {
+    message = "💪 Keep Practicing!";
+    stars = "⭐⭐";
+  }
+
+  document.getElementById("quiz").innerHTML = `
+    <div class="result-box">
+      <h3>${message}</h3>
+      <p>Your Score: <b>${score}/10</b></p>
+      <p style="font-size:24px">${stars}</p>
+      <p>📧 Result sent</p>
+    </div>
+  `;
+}
+
+// 📧 EMAIL
+function sendEmail() {
+  let answersText = "";
+
+  userAnswers.forEach((item, i) => {
+    answersText += `Q${i+1}: ${item.question}
+Your: ${item.selected}
+Correct: ${item.correct}
+
+`;
+  });
+
+  emailjs.send("YOUR_SERVICE_ID", "YOUR_TEMPLATE_ID", {
+    to_email: "mvnithya35@gmail.com",
+    score: score + "/10",
+    answers: answersText
+  });
+}
+
+loadQuestion();
+</script>
+
+</body>
+</html>
